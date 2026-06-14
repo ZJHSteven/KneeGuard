@@ -1,0 +1,4 @@
+# 忽略 Word / Excel 等 Office 打开文档时产生的临时锁文件。
+~$*.docx
+~$*.xlsx
+~$*.pptx

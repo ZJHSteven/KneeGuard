@@ -255,31 +255,89 @@ def build_segment_features(raw_df: pd.DataFrame, segments: list[TimelineSegment]
     return pd.DataFrame(rows)
 
 
-def build_segment_summary(features_df: pd.DataFrame) -> pd.DataFrame:
+def relative_angle_ranges(raw_df: pd.DataFrame, segment: TimelineSegment) -> dict[str, float]:
+    """计算单个阶段内“大腿 IMU - 小腿 IMU”的相对姿态角范围。
+
+    这里使用 `merge_asof` 做最近时间点对齐。两台蓝牙 IMU 的采样时间不是严格同一行，
+    如果直接按行号相减，会把不同时刻的姿态硬配在一起；最近邻时间对齐能更接近真实
+    的同一瞬间姿态差。
+    """
+
+    segment_df = raw_df[(raw_df["t"] >= segment.start_s) & (raw_df["t"] < segment.end_s)]
+    thigh_df = segment_df[segment_df["设备名称"] == THIGH_DEVICE].sort_values("t")
+    shank_df = segment_df[segment_df["设备名称"] == SHANK_DEVICE].sort_values("t")
+
+    empty_result = {
+        "relative_angle_x_range_deg": 0.0,
+        "relative_angle_y_range_deg": 0.0,
+        "relative_angle_z_range_deg": 0.0,
+        "relative_angle_pair_count": 0,
+    }
+    if thigh_df.empty or shank_df.empty:
+        return empty_result
+
+    aligned = pd.merge_asof(
+        thigh_df[["t", *ANGLE_COLUMNS]],
+        shank_df[["t", *ANGLE_COLUMNS]],
+        on="t",
+        direction="nearest",
+        tolerance=0.08,
+        suffixes=("_thigh", "_shank"),
+    ).dropna()
+
+    if aligned.empty:
+        return empty_result
+
+    result: dict[str, float] = {"relative_angle_pair_count": int(len(aligned))}
+    for axis_name, column in zip(["x", "y", "z"], ANGLE_COLUMNS):
+        diff = aligned[f"{column}_thigh"] - aligned[f"{column}_shank"]
+        result[f"relative_angle_{axis_name}_range_deg"] = round(float(diff.max() - diff.min()), 6)
+    return result
+
+
+def build_segment_summary(
+    raw_df: pd.DataFrame,
+    segments: list[TimelineSegment],
+    features_df: pd.DataFrame,
+) -> pd.DataFrame:
     """把双设备特征压成每个动作阶段一行的汇总表。
 
     汇总表主要给报告和前端概览使用。它不替代详细特征表，因为详细模型仍然需要
     区分大腿和小腿 IMU。
     """
 
-    grouped = features_df.groupby(["start_s", "end_s", "duration_s", "label"], as_index=False)
-    summary = grouped.agg(
-        sample_count_total=("sample_count", "sum"),
-        acc_norm_max_g=("acc_norm_max_g", "max"),
-        gyro_norm_max_dps=("gyro_norm_max_dps", "max"),
-        thigh_angle_x_range_deg=(
-            "angle_x_range_deg",
-            lambda values: float(values.iloc[0]) if len(values) else 0.0,
-        ),
-        shank_angle_x_range_deg=(
-            "angle_x_range_deg",
-            lambda values: float(values.iloc[-1]) if len(values) else 0.0,
-        ),
-    )
-    summary["knee_proxy_angle_range_deg"] = (
-        summary["thigh_angle_x_range_deg"] - summary["shank_angle_x_range_deg"]
-    ).abs().round(6)
-    return summary
+    rows: list[dict[str, object]] = []
+    for segment in segments:
+        segment_features = features_df[
+            (features_df["start_s"] == segment.start_s) & (features_df["end_s"] == segment.end_s)
+        ]
+        thigh_features = segment_features[segment_features["device_role"] == "大腿"]
+        shank_features = segment_features[segment_features["device_role"] == "小腿"]
+        relative_ranges = relative_angle_ranges(raw_df, segment)
+
+        rows.append(
+            {
+                "start_s": segment.start_s,
+                "end_s": segment.end_s,
+                "duration_s": round(segment.end_s - segment.start_s, 6),
+                "label": segment.label,
+                "sample_count_total": int(segment_features["sample_count"].sum()),
+                "acc_norm_max_g": round(float(segment_features["acc_norm_max_g"].max()), 6),
+                "gyro_norm_max_dps": round(float(segment_features["gyro_norm_max_dps"].max()), 6),
+                "thigh_angle_x_range_deg": (
+                    round(float(thigh_features["angle_x_range_deg"].iloc[0]), 6)
+                    if not thigh_features.empty
+                    else 0.0
+                ),
+                "shank_angle_x_range_deg": (
+                    round(float(shank_features["angle_x_range_deg"].iloc[0]), 6)
+                    if not shank_features.empty
+                    else 0.0
+                ),
+                **relative_ranges,
+            }
+        )
+    return pd.DataFrame(rows)
 
 
 def write_outputs(output_dir: Path, features_df: pd.DataFrame, summary_df: pd.DataFrame) -> tuple[Path, Path]:
@@ -300,7 +358,7 @@ def main() -> None:
     raw_df = load_raw_data(Path(args.input))
     segments = load_timeline(Path(args.timeline))
     features_df = build_segment_features(raw_df, segments)
-    summary_df = build_segment_summary(features_df)
+    summary_df = build_segment_summary(raw_df, segments, features_df)
     features_path, summary_path = write_outputs(Path(args.output_dir), features_df, summary_df)
 
     print("动作阶段特征提取完成：")

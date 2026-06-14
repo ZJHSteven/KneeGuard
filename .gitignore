@@ -2,3 +2,7 @@
 ~$*.docx
 ~$*.xlsx
 ~$*.pptx
+
+# 忽略 Python 测试和脚本运行时自动生成的缓存目录。
+__pycache__/
+*.pyc

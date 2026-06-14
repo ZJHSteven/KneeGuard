@@ -144,10 +144,11 @@ class ExtractSegmentFeaturesTest(unittest.TestCase):
             segments = load_timeline(path)
 
         features = build_segment_features(raw_df, segments)
-        summary = build_segment_summary(features)
+        summary = build_segment_summary(raw_df, segments, features)
 
         self.assertEqual(len(summary), 2)
-        self.assertIn("knee_proxy_angle_range_deg", summary.columns)
+        self.assertIn("relative_angle_x_range_deg", summary.columns)
+        self.assertIn("relative_angle_pair_count", summary.columns)
         self.assertTrue((summary["sample_count_total"] == 4).all())
 
 

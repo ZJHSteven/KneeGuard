@@ -42,6 +42,9 @@
   - `docs/v2/analysis_outputs/timeline_candidates.csv`
   - `docs/v2/analysis_outputs/macro_segments.csv`
   - `docs/v2/analysis_outputs/marker_clusters.csv`
+- 已完成 Git 收口：
+  - 原始采集文本、赛题 PDF、模板与简介文档已纳入版本控制；
+  - `~$*.docx` 等 Office 临时锁文件已通过 `.gitignore` 忽略。
 - 首轮设备身份推断：
   - `WT901BLE67(5105087A77A7)` 更可能是大腿 IMU
   - `WT901BLE67(CE4C42A4D02D)` 更可能是小腿 IMU
@@ -64,4 +67,4 @@
 - `docs` 目录已建立，且已包含计划书、分析报告与分析产物目录。`已达成`
 - 已给出两个 IMU 的候选身份判断，并说明依据。`已达成`
 - 已给出按时间轴排列的动作分段结果，并区分高置信区段与低置信区段。`已达成`
-- 本轮新文件已提交到 Git。`待本次文档更新提交后再次满足`
+- 本轮新文件已提交到 Git。`已达成`

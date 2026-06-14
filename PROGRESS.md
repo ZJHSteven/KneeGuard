@@ -6,6 +6,8 @@
 - 已完成：
   - 读取并确认 `20260614224658.txt` 为双 IMU 同步导出文本，时长约 `429.865 s`，总记录 `8539` 行。
   - 初始化 Git 仓库，建立 `docs`、`PLANS.md`、`PROGRESS.md`。
+  - 建立 `.gitignore`，忽略 `~$*.docx` 等 Office 临时锁文件。
+  - 将原始采集文本、赛题 PDF、报告模板和项目简介纳入 Git 版本控制。
   - 编写并运行 `scripts/analyze_imu_timeline.py`，生成首轮结构化分析输出。
   - 首轮推断出：
     - `WT901BLE67(5105087A77A7)` 更可能是大腿 IMU；

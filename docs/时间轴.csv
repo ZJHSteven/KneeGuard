@@ -1,4 +1,4 @@
-start_s,end_s,label,notes
+﻿start_s,end_s,label,notes
 0.0,8.65,初始静止与起始准备,大腿 IMU：WT901BLE67(5105087A77A7)；小腿 IMU：WT901BLE67(CE4C42A4D02D)。
 8.65,8.86,大腿 IMU 敲击,用于区分大腿 IMU。
 8.86,10.75,静止等待,大腿敲击后的短静止段。

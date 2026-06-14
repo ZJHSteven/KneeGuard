@@ -32,11 +32,14 @@
   - 新增 `tests/test_risk_assessment.py`，覆盖非评估段、标准深蹲、高冲击下台阶和解释字段。
   - 用真实特征表生成 `data/processed/risk_assessment.csv`。
   - 已把第一版风险评估结果写入 `docs/参赛报告.md` 第三章。
+  - 新增 `scripts/export_demo_data.py`，把时间轴、特征和风险结果导出成前端 JSON。
+  - 新增 `tests/test_export_demo_data.py`，验证前端 JSON 结构。
+  - 生成 `web/public/demo-data.json`，包含完整时间轴、正式评估阶段和风险计数。
 - 正在做：
-  - 从规则模型进入公开数据集调研、学习模型基线和前端演示数据准备。
+  - 从规则模型进入公开数据集调研、学习模型基线和 Web 演示页面准备。
 - 下一步：
   - 并行调研公开数据集与机器学习路线。
-  - 为 Web 演示生成前端 JSON 数据。
+  - 基于 `web/public/demo-data.json` 搭建第一版 Web 演示页面。
   - 继续补全参赛报告第一章和第二章。
 
 ## 关键决策与理由（防止“吃书”）
